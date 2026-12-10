@@ -48,7 +48,9 @@ import org.bouncycastle.asn1.DEROctetString;
 import org.bouncycastle.asn1.DERSequence;
 import org.bouncycastle.asn1.DERUTF8String;
 import org.bouncycastle.asn1.cmp.CMPObjectIdentifiers;
+import org.bouncycastle.asn1.cmp.CertConfirmContent;
 import org.bouncycastle.asn1.cmp.CertRepMessage;
+import org.bouncycastle.asn1.cmp.CertStatus;
 import org.bouncycastle.asn1.cmp.ErrorMsgContent;
 import org.bouncycastle.asn1.cmp.InfoTypeAndValue;
 import org.bouncycastle.asn1.cmp.PKIBody;
@@ -177,11 +179,20 @@ class ClientRequestHandler {
 
     PKIMessage buildFurtherRequest(final PKIMessage formerResponse, final PKIBody requestBody) throws Exception {
         final PKIHeader formerResponseHeader = formerResponse.getHeader();
+        int pvno = formerResponseHeader.getPvno().intValueExact();
+        if (requestBody.getType() == PKIBody.TYPE_CERT_CONFIRM) {
+            for (final CertStatus status : ((CertConfirmContent) requestBody.getContent()).toCertStatusArray()) {
+                if (status.getHashAlg() != null) {
+                    pvno = PKIHeader.CMP_2021;
+                    break;
+                }
+            }
+        }
         return buildRequest(
                 requestBody,
                 formerResponseHeader.getTransactionID(),
                 formerResponseHeader.getSenderNonce(),
-                formerResponseHeader.getPvno().intValueExact(),
+                pvno,
                 false);
     }
 
