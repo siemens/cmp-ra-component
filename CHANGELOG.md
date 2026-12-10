@@ -1,5 +1,10 @@
 # Change Log (CMP RA Component)
 
+## 4.3.1 (Unreleased)
+
+ - fix: Require CMP version 3 when certConf carries hashAlg
+ - fix: Upgrade certificate confirmations with an explicit digest to CMP version 3
+
 ## 4.3.0 (Dec 10 2025)
 
  - feat: Implement PQ support

@@ -51,6 +51,7 @@ import org.bouncycastle.asn1.cmp.InfoTypeAndValue;
 import org.bouncycastle.asn1.cmp.PKIBody;
 import org.bouncycastle.asn1.cmp.PKIConfirmContent;
 import org.bouncycastle.asn1.cmp.PKIFailureInfo;
+import org.bouncycastle.asn1.cmp.PKIHeader;
 import org.bouncycastle.asn1.cmp.PKIMessage;
 import org.bouncycastle.asn1.cmp.PKIStatus;
 import org.bouncycastle.asn1.cmp.PKIStatusInfo;
@@ -223,7 +224,9 @@ public class MessageBodyValidator implements ValidatorIF<Boolean> {
                     validateRevRep((RevRepContent) content);
                     break;
                 case PKIBody.TYPE_CERT_CONFIRM:
-                    validateCertConfirm((CertConfirmContent) content);
+                    validateCertConfirm(
+                            (CertConfirmContent) content,
+                            message.getHeader().getPvno().intValueExact());
                     break;
                 case PKIBody.TYPE_CONFIRM:
                     validateConfirm((PKIConfirmContent) content);
@@ -262,10 +265,14 @@ public class MessageBodyValidator implements ValidatorIF<Boolean> {
         return false;
     }
 
-    private void validateCertConfirm(final CertConfirmContent content) throws BaseCmpException {
+    private void validateCertConfirm(final CertConfirmContent content, final int pvno) throws BaseCmpException {
         final CertStatus[] certStatusArray = content.toCertStatusArray();
         assertExactlyOneElementInArray(certStatusArray, "certStatus");
         final CertStatus certStatus = certStatusArray[0];
+        if (certStatus.getHashAlg() != null && pvno != PKIHeader.CMP_2021) {
+            throw new CmpValidationException(
+                    interfaceName, PKIFailureInfo.unsupportedVersion, "certConf hashAlg requires CMP version 3");
+        }
         assertValueNotNull(certStatus.getCertHash(), PKIFailureInfo.badDataFormat, "CertHash");
         assertEqual(certStatus.getCertReqId(), ASN1INTEGER_0, CERT_REQ_ID_MUST_BE_0);
     }
